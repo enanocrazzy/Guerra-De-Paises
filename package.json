@@ -1,12 +1,11 @@
 {
   "name": "guerra-de-paises",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "Guerra de Países - juego de carrera para TikTok LIVE",
+  "description": "Juego de carreras de países para TikTok LIVE",
   "scripts": {
     "build": "node scripts/prepare-web.js",
-    "ios:add": "cap add ios",
-    "ios:sync": "cap sync ios"
+    "cap:sync": "npx cap sync ios"
   },
   "dependencies": {
     "@capacitor/core": "^7.4.3"

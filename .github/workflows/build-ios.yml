@@ -1,78 +1,47 @@
 name: Build iOS IPA
-
 on:
-  workflow_dispatch:
   push:
     branches: [main]
-    paths:
-      - 'index.html'
-      - 'package.json'
-      - 'capacitor.config.ts'
-      - 'scripts/**'
-      - '.github/workflows/build-ios.yml'
-
-permissions:
-  contents: read
-
+  workflow_dispatch:
+concurrency:
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
-    name: Compile Guerra de Países for iOS
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Set up Node.js
+      - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
-
+          node-version: 22
+          cache: npm
       - name: Install dependencies
         run: npm install
-
-      - name: Prepare web app
+      - name: Prepare web assets
         run: npm run build
-
-      - name: Generate native iOS project
+      - name: Add iOS platform
         run: npx cap add ios
-
       - name: Sync Capacitor
         run: npx cap sync ios
-
-      - name: Install iOS CocoaPods
+      - name: Install CocoaPods
         run: |
           cd ios/App
           pod install --repo-update
-
-      - name: Verify iOS workspace
-        run: test -d ios/App/App.xcworkspace
-
-      - name: Build iOS app (unsigned)
+      - name: Build unsigned app
         run: |
-          xcodebuild \
-            -workspace ios/App/App.xcworkspace \
-            -scheme App \
-            -configuration Release \
-            -sdk iphoneos \
-            -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
-            PRODUCT_BUNDLE_IDENTIFIER=com.enanocrazzy.guerradepaises \
-            build
-
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO
       - name: Package unsigned IPA
         run: |
-          APP_PATH="build/Build/Products/Release-iphoneos/App.app"
-          test -d "$APP_PATH"
           mkdir -p Payload
-          cp -R "$APP_PATH" Payload/App.app
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/App.app
           /usr/bin/zip -r Guerra-De-Paises-unsigned.ipa Payload
-          rm -rf Payload
-
-      - name: Upload IPA artifact
+      - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
           name: Guerra-De-Paises-unsigned-IPA
           path: Guerra-De-Paises-unsigned.ipa
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 7
