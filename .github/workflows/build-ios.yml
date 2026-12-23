@@ -40,10 +40,18 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync ios
 
+      - name: Install iOS CocoaPods
+        run: |
+          cd ios/App
+          pod install --repo-update
+
+      - name: Verify iOS workspace
+        run: test -d ios/App/App.xcworkspace
+
       - name: Build iOS app (unsigned)
         run: |
           xcodebuild \
-            -project ios/App/App.xcodeproj \
+            -workspace ios/App/App.xcworkspace \
             -scheme App \
             -configuration Release \
             -sdk iphoneos \
